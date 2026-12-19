@@ -1,0 +1,15 @@
+# Timeline — task boards with a Gantt chart
+
+React (Vite) + Node (Express) + SQLite (`node:sqlite`, needs Node 22.5+).
+
+    npm install
+    npm run dev        # API :3001, web http://localhost:5173
+    npm start          # build client, serve everything from :3001
+
+Data lives in `server/data/` (override with `DATA_DIR`; set `JWT_SECRET` in production).
+
+- Register multiple users; owners share boards by email as **editor** or **viewer**.
+- Drag task rows to reprioritise; Gantt rows follow immediately. Drag bars to move, drag edges to resize.
+- Day/Week/Month scales, zoom with −/+ or Ctrl+scroll. Category colours under **Categories**.
+- **Export HTML** downloads a standalone report (summary, SVG gantt, task table).
+- Boards auto-refresh every 5s so collaborators' changes appear.
