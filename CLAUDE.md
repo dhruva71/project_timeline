@@ -7,6 +7,7 @@ The key features are:
 * Ability to add tasks and task categories
 * Displaying tasks on a gantt chart
 * Ability to export tasks and gantt chart as images or PDF/HTML for sharing with other stakeholders.
+* Ability to share tasks and task boards with other users.
 
 
 ## Technology
