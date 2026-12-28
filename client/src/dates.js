@@ -9,6 +9,7 @@ export const todayStr = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; // local date
 };
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const fmtShort = (s) => { const d = fromDay(toDay(s)); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 export const startOfWeek = (n) => n - ((fromDay(n).getUTCDay() + 6) % 7); // Monday
 export const startOfMonth = (n) => { const d = fromDay(n); return toDay(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`); };
 export const nextMonth = (n) => { const d = fromDay(n); return Math.round(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / DAY); };

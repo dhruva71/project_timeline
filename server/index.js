@@ -135,7 +135,9 @@ app.get('/api/boards', auth, wrap((req, res) => {
   const rows = db.prepare(`
     SELECT b.id, b.name, b.owner_id, u.name AS owner_name,
       CASE WHEN b.owner_id = ?1 THEN 'owner' ELSE m.role END AS role,
-      (SELECT COUNT(*) FROM tasks t WHERE t.board_id = b.id) AS task_count
+      (SELECT COUNT(*) FROM tasks t WHERE t.board_id = b.id) AS task_count,
+      (SELECT MIN(start_date) FROM tasks t WHERE t.board_id = b.id) AS start_date,
+      (SELECT MAX(end_date) FROM tasks t WHERE t.board_id = b.id) AS end_date
     FROM boards b JOIN users u ON u.id = b.owner_id
     LEFT JOIN board_members m ON m.board_id = b.id AND m.user_id = ?1
     WHERE b.owner_id = ?1 OR m.user_id = ?1 ORDER BY b.name`).all(req.user.id);

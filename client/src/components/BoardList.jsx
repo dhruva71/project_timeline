@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { fmtShort } from '../dates.js';
 
 export default function BoardList() {
   const [boards, setBoards] = useState(null);
@@ -27,9 +28,13 @@ export default function BoardList() {
   const shared = (boards || []).filter((b) => b.role !== 'owner');
 
   const Card = ({ b }) => (
-    <div className="card board-card">
+    <div className="panel board-card">
       <a href={`#/board/${b.id}`} className="board-link">
         <strong>{b.name}</strong>
+        <dl className="board-dates">
+          <div><dt>Start</dt><dd>{b.start_date ? fmtShort(b.start_date) : '—'}</dd></div>
+          <div><dt>End</dt><dd>{b.end_date ? fmtShort(b.end_date) : '—'}</dd></div>
+        </dl>
         <span className="muted">{b.task_count} task{b.task_count === 1 ? '' : 's'}</span>
         {b.role !== 'owner' && <span className="muted">by {b.owner_name} · {b.role}</span>}
       </a>
