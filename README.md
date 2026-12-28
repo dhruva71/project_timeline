@@ -8,6 +8,7 @@ React (Vite) + Node (Express) + SQLite (`node:sqlite`, needs Node 22.5+).
 
 Data lives in `server/data/` (override with `DATA_DIR`; set `JWT_SECRET` in production).
 
+- Failed sign-ins are limited per IP (5 per email, 20 in total, per 15 minutes).
 - Register multiple users; owners share boards by email as **editor** or **viewer**.
 - Drag task rows to reprioritise; Gantt rows follow immediately. Drag bars to move, drag edges to resize.
 - Day/Week/Month scales, zoom with −/+ or Ctrl+scroll. Category colours under **Categories**.

@@ -19,13 +19,17 @@
 
 ## Features (from README and source)
 
-- User registration and login (JWT, bcrypt password hashes)
+- User registration and login (JWT, bcrypt password hashes), with rate limiting on failed logins
 - Boards shared by email, with owner, editor and viewer roles
 - Tasks with dates, status, categories and drag-to-reprioritise
 - Gantt chart with drag to move or resize, Day/Week/Month scales and zoom
 - Category colours
 - Standalone HTML report export
 - Auto-refresh every 5 seconds
+
+## Changes since this report
+
+- 2026-12-28: removed the `?token=` URL fallback and added login rate limiting (`server/rateLimit.js`). Checked by hand against a temporary database; not yet committed.
 
 ## Checks
 
@@ -43,8 +47,6 @@
 
 1. **No tests.** Permission checks, date validation and task reordering are good first targets.
 2. **No remote.** No off-machine copy of the repository is configured.
-3. **No login rate limiting** in `server/index.js`, so passwords can be guessed repeatedly if the app is exposed.
-4. **Tokens accepted in the URL.** The `auth` function in `server/index.js` accepts `?token=`, which can end up in logs or browser history. The client's report download does not appear to need it.
 
 ## Environment notes
 
@@ -55,4 +57,3 @@
 
 1. Add a remote and push.
 2. Add API tests for authentication and board permissions.
-3. Remove the `?token=` fallback and add login rate limiting.

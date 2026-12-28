@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import db, { transaction, jwtSecret } from './db.js';
 import { renderReport } from './report.js';
+import { failureLimiter } from './rateLimit.js';
 
 const SECRET = jwtSecret();
 const app = express();
@@ -44,7 +45,7 @@ const sign = (u) => jwt.sign({ sub: u.id }, SECRET, { expiresIn: '30d' });
 
 function auth(req, _res, next) {
   const h = req.headers.authorization || '';
-  const token = h.startsWith('Bearer ') ? h.slice(7) : req.query.token;
+  const token = h.startsWith('Bearer ') ? h.slice(7) : null;
   try {
     const { sub } = jwt.verify(token, SECRET);
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(sub);
@@ -71,11 +72,28 @@ app.post('/api/auth/register', wrap((req, res) => {
   res.json({ token: sign(user), user: publicUser(user) });
 }));
 
+// Failed logins only. The per-account limit is scoped to the caller's IP so that
+// someone else cannot lock a user out; the per-IP limit covers trying many emails.
+const WINDOW_MS = 15 * 60 * 1000;
+const accountFailures = failureLimiter({ max: 5, windowMs: WINDOW_MS });
+const ipFailures = failureLimiter({ max: 20, windowMs: WINDOW_MS });
+
 app.post('/api/auth/login', wrap((req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
+  const key = `${req.ip} ${email.slice(0, 200)}`;
+  const wait = Math.max(accountFailures.retryAfter(key), ipFailures.retryAfter(req.ip));
+  if (wait) {
+    res.setHeader('Retry-After', wait);
+    const mins = Math.ceil(wait / 60);
+    throw new HttpError(429, `Too many failed sign-in attempts. Try again in ${mins} minute${mins === 1 ? '' : 's'}.`);
+  }
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-  if (!user || !bcrypt.compareSync(String(req.body.password || ''), user.password_hash))
+  if (!user || !bcrypt.compareSync(String(req.body.password || ''), user.password_hash)) {
+    accountFailures.fail(key);
+    ipFailures.fail(req.ip);
     throw new HttpError(401, 'Invalid email or password');
+  }
+  accountFailures.reset(key);
   res.json({ token: sign(user), user: publicUser(user) });
 }));
 
