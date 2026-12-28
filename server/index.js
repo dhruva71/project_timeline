@@ -120,7 +120,7 @@ const needBoard = (min) => (req, _res, next) => {
 };
 
 const loadBoard = (boardId, userId) => {
-  const board = db.prepare(`SELECT b.id, b.name, b.owner_id, u.name AS owner_name
+  const board = db.prepare(`SELECT b.id, b.name, b.owner_id, b.skip_weekends, u.name AS owner_name
     FROM boards b JOIN users u ON u.id = b.owner_id WHERE b.id = ?`).get(boardId);
   const categories = db.prepare('SELECT id, name, color FROM categories WHERE board_id = ? ORDER BY id').all(boardId);
   const tasks = db.prepare(`SELECT id, category_id, title, description, start_date, end_date, status, position
@@ -160,6 +160,14 @@ app.get('/api/boards/:id', auth, needBoard('viewer'), wrap((req, res) => {
 
 app.patch('/api/boards/:id', auth, needBoard('owner'), wrap((req, res) => {
   db.prepare('UPDATE boards SET name = ? WHERE id = ?').run(str(req.body.name, 100, 'Name'), req.boardId);
+  res.json({ ok: true });
+}));
+
+// Separate from renaming so that editors can change it too.
+app.patch('/api/boards/:id/settings', auth, needBoard('editor'), wrap((req, res) => {
+  const v = req.body.skip_weekends;
+  if (typeof v !== 'boolean') throw new HttpError(400, 'skip_weekends must be true or false');
+  db.prepare('UPDATE boards SET skip_weekends = ? WHERE id = ?').run(v ? 1 : 0, req.boardId);
   res.json({ ok: true });
 }));
 
@@ -270,6 +278,16 @@ app.patch('/api/boards/:id/tasks/:tid', auth, needBoard('editor'), wrap((req, re
 app.delete('/api/boards/:id/tasks/:tid', auth, needBoard('editor'), wrap((req, res) => {
   db.prepare('DELETE FROM tasks WHERE id = ? AND board_id = ?').run(Number(req.params.tid), req.boardId);
   res.json({ ok: true });
+}));
+
+// Deletes several tasks at once. Ids already gone (or on another board) are ignored.
+app.post('/api/boards/:id/tasks/delete', auth, needBoard('editor'), wrap((req, res) => {
+  const ids = req.body.ids;
+  if (!Array.isArray(ids) || !ids.length || !ids.every(Number.isInteger))
+    throw new HttpError(400, 'ids must be a non-empty array of task ids');
+  const del = db.prepare('DELETE FROM tasks WHERE id = ? AND board_id = ?');
+  const deleted = transaction(() => ids.reduce((n, id) => n + Number(del.run(id, req.boardId).changes), 0));
+  res.json({ deleted });
 }));
 
 // Body: { ids: [taskId, ...] } the new priority order (top = highest priority)

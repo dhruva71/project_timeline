@@ -48,6 +48,10 @@ CREATE TABLE IF NOT EXISTS tasks (
 CREATE INDEX IF NOT EXISTS idx_tasks_board ON tasks(board_id, position);
 `);
 
+// Columns added after the first release; CREATE TABLE IF NOT EXISTS will not add them.
+if (!db.prepare('PRAGMA table_info(boards)').all().some((c) => c.name === 'skip_weekends'))
+  db.exec('ALTER TABLE boards ADD COLUMN skip_weekends INTEGER NOT NULL DEFAULT 0');
+
 export function transaction(fn) {
   db.exec('BEGIN');
   try {

@@ -1,32 +1,36 @@
 import { useState } from 'react';
 import Modal from './Modal.jsx';
-import { toDay, fmt } from '../dates.js';
+import { toDay, fmt, countDays, endDay, toWeekday } from '../dates.js';
 
-export default function TaskModal({ task, categories, canEdit, defaults, onClose, onSave, onDelete }) {
+export default function TaskModal({ task, categories, canEdit, skipWeekends, defaults, onClose, onSave, onDelete }) {
+  const week = skipWeekends ? 5 : 7;
+  const span = (start, end) => countDays(toDay(start), toDay(end), skipWeekends);
+  const endFor = (start, days) => fmt(endDay(toDay(start), days, skipWeekends));
   const [f, setF] = useState(() => task ? { ...task } : {
     title: '', description: '', status: 'todo', category_id: defaults.category_id,
-    start_date: defaults.start_date, end_date: fmt(toDay(defaults.start_date) + 6),
+    start_date: skipWeekends ? fmt(toWeekday(toDay(defaults.start_date))) : defaults.start_date,
+    end_date: endFor(defaults.start_date, week),
   });
   // Duration is inclusive: start == end is 1 day. Shown in weeks when it is a whole number of weeks.
   const [dur, setDur] = useState(() => {
-    const days = toDay(f.end_date) - toDay(f.start_date) + 1;
-    return days % 7 === 0 ? { n: String(days / 7), unit: 'weeks' } : { n: String(days), unit: 'days' };
+    const days = span(f.start_date, f.end_date);
+    return days > 0 && days % week === 0 ? { n: String(days / week), unit: 'weeks' } : { n: String(days), unit: 'days' };
   });
-  const durDays = (d) => Number(d.n) * (d.unit === 'weeks' ? 7 : 1);
+  const durDays = (d) => Number(d.n) * (d.unit === 'weeks' ? week : 1);
   const validDur = (d) => /^\d+$/.test(d.n) && Number(d.n) >= 1;
   const changeDur = (d) => {
     setDur(d);
-    if (validDur(d) && f.start_date) set('end_date', fmt(toDay(f.start_date) + durDays(d) - 1));
+    if (validDur(d) && f.start_date) set('end_date', endFor(f.start_date, durDays(d)));
   };
   const changeStart = (v) => {
     set('start_date', v);
-    if (v && validDur(dur)) set('end_date', fmt(toDay(v) + durDays(dur) - 1)); // keep duration
+    if (v && validDur(dur)) set('end_date', endFor(v, durDays(dur))); // keep duration
   };
   const changeEnd = (v) => {
     set('end_date', v);
     if (!v || !f.start_date || v < f.start_date) return;
-    const days = toDay(v) - toDay(f.start_date) + 1;
-    setDur(dur.unit === 'weeks' && days % 7 === 0 ? { n: String(days / 7), unit: 'weeks' } : { n: String(days), unit: 'days' });
+    const days = span(f.start_date, v);
+    setDur(dur.unit === 'weeks' && days > 0 && days % week === 0 ? { n: String(days / week), unit: 'weeks' } : { n: String(days), unit: 'days' });
   };
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,15 +72,15 @@ export default function TaskModal({ task, categories, canEdit, defaults, onClose
           </div>
           <div className="row3">
             <label>Start<input type="date" required value={f.start_date} onChange={(e) => changeStart(e.target.value)} /></label>
-            <label>Duration
+            <label>{skipWeekends ? 'Working time' : 'Duration'}
               <div className="dur">
-                <input type="number" min={1} step={1} required value={dur.n} onChange={(e) => changeDur({ ...dur, n: e.target.value })} />
+                <input type="number" min={skipWeekends ? 0 : 1} step={1} required value={dur.n} onChange={(e) => changeDur({ ...dur, n: e.target.value })} />
                 <select value={dur.unit} onChange={(e) => {
                   // keep the same length of time; just re-express it in the new unit
                   const days = validDur(dur) ? durDays(dur) : 1;
                   const unit = e.target.value;
-                  setDur({ unit, n: String(unit === 'weeks' ? Math.max(1, Math.round(days / 7)) : days) });
-                  if (unit === 'weeks') changeDur({ unit, n: String(Math.max(1, Math.round(days / 7))) });
+                  setDur({ unit, n: String(unit === 'weeks' ? Math.max(1, Math.round(days / week)) : days) });
+                  if (unit === 'weeks') changeDur({ unit, n: String(Math.max(1, Math.round(days / week))) });
                 }}>
                   <option value="days">days</option>
                   <option value="weeks">weeks</option>

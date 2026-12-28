@@ -35,6 +35,7 @@ export const api = {
   boards: () => json('GET', '/boards'),
   createBoard: (name) => json('POST', '/boards', { name }),
   renameBoard: (id, name) => json('PATCH', `/boards/${id}`, { name }),
+  updateSettings: (id, b) => json('PATCH', `/boards/${id}/settings`, b),
   deleteBoard: (id) => json('DELETE', `/boards/${id}`),
   board: (id) => json('GET', `/boards/${id}`),
   addMember: (id, email, role) => json('POST', `/boards/${id}/members`, { email, role }),
@@ -46,6 +47,7 @@ export const api = {
   createTask: (id, b) => json('POST', `/boards/${id}/tasks`, b),
   updateTask: (id, tid, b) => json('PATCH', `/boards/${id}/tasks/${tid}`, b),
   deleteTask: (id, tid) => json('DELETE', `/boards/${id}/tasks/${tid}`),
+  deleteTasks: (id, ids) => json('POST', `/boards/${id}/tasks/delete`, { ids }),
   reorderTasks: (id, ids) => json('PUT', `/boards/${id}/tasks/order`, { ids }),
   async downloadReport(id) {
     const res = await request('GET', `/boards/${id}/report`);

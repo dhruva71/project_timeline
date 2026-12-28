@@ -16,6 +16,7 @@ export default function BoardView({ id, user }) {
   const [zoom, setZoom] = useState(1);
   const [todaySignal, setTodaySignal] = useState(0);
   const [modal, setModal] = useState(null); // {type:'task', task?} | 'cats' | 'share'
+  const [selected, setSelected] = useState(() => new Set()); // task ids
   const pending = useRef(0);
   const version = useRef(0);
 
@@ -48,6 +49,18 @@ export default function BoardView({ id, user }) {
     finally { pending.current--; version.current++; await reload(); }
   }, [reload]);
 
+  const toggleSelect = useCallback((taskId) => setSelected((prev) => {
+    const next = new Set(prev);
+    if (!next.delete(taskId)) next.add(taskId);
+    return next;
+  }), []);
+  useEffect(() => {
+    if (modal) return;
+    const h = (e) => { if (e.key === 'Escape') setSelected(new Set()); };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [modal]);
+
   const zoomBy = useCallback((f) => setZoom((z) => clamp(+(z * f).toFixed(3), 0.3, 5)), []);
 
   const catById = useMemo(() => Object.fromEntries((data?.categories || []).map((c) => [c.id, c])), [data]);
@@ -68,6 +81,23 @@ export default function BoardView({ id, user }) {
     () => api.updateTask(id, t.id, patch),
   );
   const toggleDone = (t) => patchTask(t, { status: t.status === 'done' ? 'todo' : 'done' });
+
+  const skipWeekends = !!board.skip_weekends;
+  const setSkipWeekends = (v) => mutate(
+    (d) => ({ ...d, board: { ...d.board, skip_weekends: v ? 1 : 0 } }),
+    () => api.updateSettings(id, { skip_weekends: v }),
+  );
+
+  // Derived from the current tasks, so ids deleted by someone else drop out.
+  const selection = canEdit ? tasks.filter((t) => selected.has(t.id)) : [];
+  const deleteSelected = () => {
+    const ids = selection.map((t) => t.id);
+    const n = ids.length;
+    const names = selection.slice(0, 5).map((t) => `• ${t.title}`).join('\n') + (n > 5 ? `\n…and ${n - 5} more` : '');
+    if (!confirm(`Permanently delete ${n} task${n === 1 ? '' : 's'}?\n\n${names}\n\n${n === 1 ? 'It' : 'They'} will be removed from the database. This cannot be undone.`)) return;
+    setSelected(new Set());
+    mutate((d) => ({ ...d, tasks: d.tasks.filter((t) => !ids.includes(t.id)) }), () => api.deleteTasks(id, ids));
+  };
 
   const rename = async () => {
     const name = prompt('Rename board', board.name);
@@ -106,13 +136,19 @@ export default function BoardView({ id, user }) {
       {err && <div className="error bar-error" onClick={() => setErr('')}>{err} ✕</div>}
       <div className="legend">
         {categories.map((c) => <span key={c.id} className="chip" style={{ '--c': c.color }}>{c.name}</span>)}
-        <span className="muted hint">Drag rows to reprioritise · drag bars to reschedule · Ctrl+scroll to zoom</span>
+        <span className="muted hint">{canEdit && 'Tick tasks to select · '}Drag rows to reprioritise · drag bars to reschedule · Ctrl+scroll to zoom</span>
       </div>
 
       <Gantt
         tasks={tasks}
         catById={catById}
         canEdit={canEdit}
+        skipWeekends={skipWeekends}
+        onSkipWeekends={setSkipWeekends}
+        selected={selected}
+        onToggleSelect={toggleSelect}
+        selectedCount={selection.length}
+        onDeleteSelected={deleteSelected}
         unit={unit}
         zoom={zoom}
         onZoomBy={zoomBy}
@@ -128,6 +164,7 @@ export default function BoardView({ id, user }) {
           task={modal.task}
           categories={categories}
           canEdit={canEdit}
+          skipWeekends={skipWeekends}
           defaults={{ start_date: tasks.length ? fmt(toDay(tasks[tasks.length - 1].end_date) + 1) : todayStr(), category_id: categories[0]?.id ?? null }}
           onClose={close}
           onSave={async (fields) => {

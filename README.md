@@ -11,6 +11,8 @@ Data lives in `server/data/` (override with `DATA_DIR`; set `JWT_SECRET` in prod
 - Failed sign-ins are limited per IP (5 per email, 20 in total, per 15 minutes).
 - Register multiple users; owners share boards by email as **editor** or **viewer**.
 - Drag task rows to reprioritise; Gantt rows follow immediately. Drag bars to move, drag edges to resize.
+- **Skip weekends** (per board, above the task list) counts task durations in working days; 1 week is 5 days.
+- Tick task checkboxes (or click the cards) to select one or more, then **Delete**. ✓ marks a task done. Escape clears the selection.
 - Day/Week/Month scales, zoom with −/+ or Ctrl+scroll. Category colours under **Categories**.
 - **Export HTML** downloads a standalone report (summary, SVG gantt, task table).
 - Light and dark themes: follows the system setting until you use the toggle. Exported reports are always light.

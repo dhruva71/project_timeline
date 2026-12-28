@@ -1,8 +1,8 @@
 import { useRef, useState, useLayoutEffect, useEffect, useMemo } from 'react';
-import { toDay, fromDay, fmt, todayStr, MONTHS, startOfWeek, startOfMonth, nextMonth } from '../dates.js';
+import { toDay, fromDay, fmt, fmtShort, todayStr, MONTHS, startOfWeek, startOfMonth, nextMonth, isWeekend, toWeekday, countDays, endDay } from '../dates.js';
 
 export const LEFT = 300;
-const ROW = 40;
+const ROW = 60;
 export const BASE_PX = { day: 36, week: 12, month: 4 }; // px per day at zoom 1
 
 function buildTiers(lo, hi, unit) {
@@ -36,7 +36,7 @@ function buildTiers(lo, hi, unit) {
   return { top, bottom };
 }
 
-export default function Gantt({ tasks, catById, canEdit, unit, zoom, onZoomBy, todaySignal, onReorder, onChange, onOpen, onToggleDone }) {
+export default function Gantt({ tasks, catById, canEdit, skipWeekends, onSkipWeekends, selected, onToggleSelect, selectedCount, onDeleteSelected, unit, zoom, onZoomBy, todaySignal, onReorder, onChange, onOpen, onToggleDone }) {
   const scrollRef = useRef(null);
   const anchor = useRef(toDay(todayStr()));
   const lastSignal = useRef(null);
@@ -103,6 +103,16 @@ export default function Gantt({ tasks, catById, canEdit, unit, zoom, onZoomBy, t
       if (mode === 'move') { s += d; en += d; }
       else if (mode === 'left') s = Math.min(s0 + d, e0);
       else en = Math.max(e0 + d, s0);
+      if (skipWeekends && d !== 0) {
+        if (mode === 'move') {
+          const n = countDays(s0, e0, true); // keep the working-day length
+          if (n > 0) { s = toWeekday(s, d > 0 ? 1 : -1); en = endDay(s, n, true); }
+        } else if (mode === 'left' && isWeekend(s)) {
+          s = toWeekday(s) <= e0 ? toWeekday(s) : toWeekday(s, -1);
+        } else if (mode === 'right' && isWeekend(en)) {
+          en = toWeekday(en, -1) >= s0 ? toWeekday(en, -1) : toWeekday(en);
+        }
+      }
       last = { s, e: en };
       if (moved) setDrag({ id: t.id, ...last });
     };
@@ -141,7 +151,15 @@ export default function Gantt({ tasks, catById, canEdit, unit, zoom, onZoomBy, t
     <div className="gantt-scroll" ref={scrollRef} onScroll={onScroll}>
       <div style={{ width: LEFT + totalW, minHeight: '100%' }}>
         <div className="g-head">
-          <div className="g-corner" style={{ width: LEFT }}>Tasks <span className="muted">(drag to prioritise)</span></div>
+          <div className="g-corner" style={{ width: LEFT }}>Tasks
+            {selectedCount > 0 && (
+              <button type="button" className="btn danger g-delete" onClick={onDeleteSelected}>Delete ({selectedCount})</button>
+            )}
+            <label className="g-skip" title={canEdit ? 'Count only Monday to Friday' : 'Only owners and editors can change this'}>
+              <input type="checkbox" checked={skipWeekends} disabled={!canEdit} onChange={(e) => onSkipWeekends(e.target.checked)} />
+              Skip weekends
+            </label>
+          </div>
           <div style={{ width: totalW }}>
             {['top', 'bottom'].map((tier) => (
               <div key={tier} className={`g-tier ${tier}`} style={{ width: totalW }}>
@@ -172,6 +190,8 @@ export default function Gantt({ tasks, catById, canEdit, unit, zoom, onZoomBy, t
             const d = drag?.id === t.id ? drag : null;
             const s = d ? d.s : toDay(t.start_date), en = d ? d.e : toDay(t.end_date);
             const w = (en - s + 1) * ppd;
+            const days = countDays(s, en, skipWeekends);
+            const estimate = `${days} ${skipWeekends ? 'working ' : ''}day${days === 1 ? '' : 's'}`;
             const over = rowDrag && rowDrag.overId === t.id && rowDrag.id !== t.id;
             return (
               <div
@@ -188,18 +208,37 @@ export default function Gantt({ tasks, catById, canEdit, unit, zoom, onZoomBy, t
                   onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(t.id)); setRowDrag({ id: t.id, overId: null, after: false }); }}
                   onDragEnd={() => setRowDrag(null)}
                 >
-                  {canEdit && <span className="grip" title="Drag to reorder">⋮⋮</span>}
-                  <span className="g-num">{i + 1}</span>
-                  <input type="checkbox" checked={t.status === 'done'} disabled={!canEdit} onChange={() => onToggleDone(t)} title="Mark done" />
-                  <span className="dot" style={{ background: color }} title={cat?.name || 'Uncategorized'} />
-                  <button className={`g-title${t.status === 'done' ? ' done' : ''}`} onClick={() => onOpen(t)} title={t.title}>{t.title}</button>
+                  <div
+                    className={`g-card${canEdit && selected.has(t.id) ? ' selected' : ''}`}
+                    {...(canEdit && {
+                      tabIndex: 0,
+                      role: 'group',
+                      'aria-label': `${t.title}${selected.has(t.id) ? ', selected' : ''}. Press space to select.`,
+                      onClick: (e) => { if (!e.target.closest('input, button')) onToggleSelect(t.id); },
+                      onKeyDown: (e) => { if (e.key === ' ' && e.target === e.currentTarget) { e.preventDefault(); onToggleSelect(t.id); } },
+                    })}
+                  >
+                    {canEdit && <span className="grip" title="Drag to reorder">⋮⋮</span>}
+                    <span className="g-num">{i + 1}</span>
+                    {canEdit && <input type="checkbox" checked={selected.has(t.id)} onChange={() => onToggleSelect(t.id)} title="Select task" aria-label={`Select ${t.title}`} />}
+                    <span className="dot" style={{ background: color }} title={cat?.name || 'Uncategorized'} />
+                    <div className="g-info">
+                      <div className="g-name">
+                        <button className={`g-title${t.status === 'done' ? ' done' : ''}`} onClick={() => onOpen(t)} title={t.title}>{t.title}</button>
+                        <span className="g-days" title={estimate}>{days}d</span>
+                        <button type="button" className={`g-done${t.status === 'done' ? ' on' : ''}`} disabled={!canEdit} onClick={() => onToggleDone(t)}
+                          aria-pressed={t.status === 'done'} title={t.status === 'done' ? 'Done (click to reopen)' : 'Mark done'}>✓</button>
+                      </div>
+                      <span className="g-dates">{fmtShort(fmt(s))} → {fmtShort(fmt(en))}</span>
+                    </div>
+                  </div>
                 </div>
                 <div className="g-cell" style={{ width: totalW }}>
                   <div
                     className={`g-bar${canEdit ? ' editable' : ''}${t.status === 'done' ? ' done' : ''}${d ? ' active' : ''}`}
                     style={{ left: x(s), width: w, background: color }}
                     onMouseDown={(e) => startBar(e, t, 'move')}
-                    title={`${t.title}\n${fmt(s)} → ${fmt(en)}${cat ? `\n${cat.name}` : ''}`}
+                    title={`${t.title}\n${fmt(s)} → ${fmt(en)}\n${estimate}${cat ? `\n${cat.name}` : ''}`}
                   >
                     {canEdit && <span className="h l" onMouseDown={(e) => startBar(e, t, 'left')} />}
                     <span className="g-bar-label">{w > 50 ? t.title : ''}</span>
