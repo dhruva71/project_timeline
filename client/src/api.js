@@ -32,6 +32,7 @@ export const api = {
   register: (b) => json('POST', '/auth/register', b),
   login: (b) => json('POST', '/auth/login', b),
   me: () => json('GET', '/me'),
+  updatePreferences: (b) => json('PATCH', '/me/preferences', b),
   boards: () => json('GET', '/boards'),
   createBoard: (name) => json('POST', '/boards', { name }),
   renameBoard: (id, name) => json('PATCH', `/boards/${id}`, { name }),

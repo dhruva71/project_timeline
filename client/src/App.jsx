@@ -4,6 +4,8 @@ import Auth from './components/Auth.jsx';
 import BoardList from './components/BoardList.jsx';
 import BoardView from './components/BoardView.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
+import UserMenu from './components/UserMenu.jsx';
+import { DateFormatContext } from './dateFormat.js';
 
 const parseHash = () => {
   const m = /^#\/board\/(\d+)/.exec(location.hash);
@@ -25,6 +27,17 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, [logout]);
 
+  // Apply at once, and put the old value back if saving fails.
+  const setDateFormat = async (dateFormat) => {
+    const previous = user.dateFormat;
+    setUser((u) => ({ ...u, dateFormat }));
+    try { await api.updatePreferences({ dateFormat }); }
+    catch (e) {
+      setUser((u) => u && { ...u, dateFormat: previous });
+      alert(`Could not save your preference: ${e.message}`);
+    }
+  };
+
   if (!ready) return <div className="center muted">Loading…</div>;
   if (!user) return (
     <>
@@ -34,15 +47,17 @@ export default function App() {
   );
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <a className="brand" href="#/">▤ Timeline</a>
-        <div className="spacer" />
-        <ThemeToggle />
-        <span className="muted">{user.name}</span>
-        <button className="btn ghost" onClick={logout}>Sign out</button>
-      </header>
-      {boardId ? <BoardView key={boardId} id={boardId} user={user} /> : <BoardList />}
-    </div>
+    <DateFormatContext.Provider value={user.dateFormat || 'auto'}>
+      <div className="app">
+        <header className="topbar">
+          <a className="brand" href="#/">▤ Timeline</a>
+          <div className="spacer" />
+          <ThemeToggle />
+          <UserMenu user={user} onDateFormat={setDateFormat} />
+          <button className="btn ghost" onClick={logout}>Sign out</button>
+        </header>
+        {boardId ? <BoardView key={boardId} id={boardId} user={user} /> : <BoardList />}
+      </div>
+    </DateFormatContext.Provider>
   );
 }

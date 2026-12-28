@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { fmtShort } from '../dates.js';
+import { useFormatDate } from '../dateFormat.js';
 
 export default function BoardList() {
   const [boards, setBoards] = useState(null);
   const [name, setName] = useState('');
   const [err, setErr] = useState('');
+  const formatDate = useFormatDate();
 
   const load = () => api.boards().then((r) => setBoards(r.boards)).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
@@ -32,8 +33,8 @@ export default function BoardList() {
       <a href={`#/board/${b.id}`} className="board-link">
         <strong>{b.name}</strong>
         <dl className="board-dates">
-          <div><dt>Start</dt><dd>{b.start_date ? fmtShort(b.start_date) : '—'}</dd></div>
-          <div><dt>End</dt><dd>{b.end_date ? fmtShort(b.end_date) : '—'}</dd></div>
+          <div><dt>Start</dt><dd>{b.start_date ? formatDate(b.start_date) : '—'}</dd></div>
+          <div><dt>End</dt><dd>{b.end_date ? formatDate(b.end_date) : '—'}</dd></div>
         </dl>
         <span className="muted">{b.task_count} task{b.task_count === 1 ? '' : 's'}</span>
         {b.role !== 'owner' && <span className="muted">by {b.owner_name} · {b.role}</span>}

@@ -16,5 +16,6 @@ Data lives in `server/data/` (override with `DATA_DIR`; set `JWT_SECRET` in prod
 - Tick task checkboxes (or click the cards) to select one or more, then **Delete**. ✓ marks a task done. Escape clears the selection.
 - Day/Week/Month scales, zoom with −/+ or Ctrl+scroll. Category colours under **Categories**.
 - **Export HTML** downloads a standalone report (summary, SVG gantt, task table).
+- Date format is a per-user preference, under your name in the top bar. The exported report always uses YYYY-MM-DD.
 - Light and dark themes: follows the system setting until you use the toggle. Exported reports are always light.
 - Boards auto-refresh every 5s so collaborators' changes appear.

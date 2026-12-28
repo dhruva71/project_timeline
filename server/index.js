@@ -40,7 +40,8 @@ const validDate = (s) => {
 };
 
 // ---------- auth ----------
-const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name });
+const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, dateFormat: u.date_format });
+const DATE_FORMATS = ['auto', 'DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'D MMM YYYY'];
 const sign = (u) => jwt.sign({ sub: u.id }, SECRET, { expiresIn: '30d' });
 
 function auth(req, _res, next) {
@@ -98,6 +99,13 @@ app.post('/api/auth/login', wrap((req, res) => {
 }));
 
 app.get('/api/me', auth, wrap((req, res) => res.json({ user: publicUser(req.user) })));
+
+app.patch('/api/me/preferences', auth, wrap((req, res) => {
+  const f = req.body.dateFormat;
+  if (!DATE_FORMATS.includes(f)) throw new HttpError(400, 'Unknown date format');
+  db.prepare('UPDATE users SET date_format = ? WHERE id = ?').run(f, req.user.id);
+  res.json({ ok: true });
+}));
 
 // ---------- board access ----------
 function roleFor(boardId, userId) {

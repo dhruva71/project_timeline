@@ -52,6 +52,9 @@ CREATE INDEX IF NOT EXISTS idx_tasks_board ON tasks(board_id, position);
 if (!db.prepare('PRAGMA table_info(boards)').all().some((c) => c.name === 'skip_weekends'))
   db.exec('ALTER TABLE boards ADD COLUMN skip_weekends INTEGER NOT NULL DEFAULT 0');
 
+if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'date_format'))
+  db.exec("ALTER TABLE users ADD COLUMN date_format TEXT NOT NULL DEFAULT 'auto'");
+
 export function transaction(fn) {
   db.exec('BEGIN');
   try {

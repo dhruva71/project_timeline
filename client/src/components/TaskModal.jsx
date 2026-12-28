@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Modal from './Modal.jsx';
+import DateInput from './DateInput.jsx';
 import { toDay, fmt, countDays, endDay, toWeekday } from '../dates.js';
 
 export default function TaskModal({ task, categories, canEdit, skipWeekends, defaults, onClose, onSave, onDelete }) {
@@ -71,7 +72,7 @@ export default function TaskModal({ task, categories, canEdit, skipWeekends, def
             </label>
           </div>
           <div className="row3">
-            <label>Start<input type="date" required value={f.start_date} onChange={(e) => changeStart(e.target.value)} /></label>
+            <label>Start<DateInput value={f.start_date} onChange={changeStart} /></label>
             <label>{skipWeekends ? 'Working time' : 'Duration'}
               <div className="dur">
                 <input type="number" min={skipWeekends ? 0 : 1} step={1} required value={dur.n} onChange={(e) => changeDur({ ...dur, n: e.target.value })} />
@@ -87,7 +88,7 @@ export default function TaskModal({ task, categories, canEdit, skipWeekends, def
                 </select>
               </div>
             </label>
-            <label>End<input type="date" required min={f.start_date} value={f.end_date} onChange={(e) => changeEnd(e.target.value)} /></label>
+            <label>End<DateInput value={f.end_date} min={f.start_date} onChange={changeEnd} /></label>
           </div>
         </fieldset>
         {err && <div className="error">{err}</div>}

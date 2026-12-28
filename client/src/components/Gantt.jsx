@@ -1,5 +1,6 @@
 import { useRef, useState, useLayoutEffect, useEffect, useMemo } from 'react';
-import { toDay, fromDay, fmt, fmtShort, todayStr, MONTHS, startOfWeek, startOfMonth, nextMonth, isWeekend, toWeekday, countDays, endDay } from '../dates.js';
+import { useFormatDate } from '../dateFormat.js';
+import { toDay, fromDay, fmt, todayStr, MONTHS, startOfWeek, startOfMonth, nextMonth, isWeekend, toWeekday, countDays, endDay } from '../dates.js';
 
 export const LEFT = 300;
 const ROW = 60;
@@ -38,6 +39,7 @@ function buildTiers(lo, hi, unit) {
 
 export default function Gantt({ tasks, catById, canEdit, skipWeekends, onSkipWeekends, selected, onToggleSelect, selectedCount, onDeleteSelected, unit, zoom, onZoomBy, todaySignal, onReorder, onChange, onOpen, onToggleDone }) {
   const scrollRef = useRef(null);
+  const formatDate = useFormatDate();
   const anchor = useRef(toDay(todayStr()));
   const lastSignal = useRef(null);
   const [drag, setDrag] = useState(null); // bar being moved/resized: {id, s, e}
@@ -229,7 +231,7 @@ export default function Gantt({ tasks, catById, canEdit, skipWeekends, onSkipWee
                         <button type="button" className={`g-done${t.status === 'done' ? ' on' : ''}`} disabled={!canEdit} onClick={() => onToggleDone(t)}
                           aria-pressed={t.status === 'done'} title={t.status === 'done' ? 'Done (click to reopen)' : 'Mark done'}>✓</button>
                       </div>
-                      <span className="g-dates">{fmtShort(fmt(s))} → {fmtShort(fmt(en))}</span>
+                      <span className="g-dates">{formatDate(fmt(s))} → {formatDate(fmt(en))}</span>
                     </div>
                   </div>
                 </div>
@@ -238,7 +240,7 @@ export default function Gantt({ tasks, catById, canEdit, skipWeekends, onSkipWee
                     className={`g-bar${canEdit ? ' editable' : ''}${t.status === 'done' ? ' done' : ''}${d ? ' active' : ''}`}
                     style={{ left: x(s), width: w, background: color }}
                     onMouseDown={(e) => startBar(e, t, 'move')}
-                    title={`${t.title}\n${fmt(s)} → ${fmt(en)}\n${estimate}${cat ? `\n${cat.name}` : ''}`}
+                    title={`${t.title}\n${formatDate(fmt(s))} → ${formatDate(fmt(en))}\n${estimate}${cat ? `\n${cat.name}` : ''}`}
                   >
                     {canEdit && <span className="h l" onMouseDown={(e) => startBar(e, t, 'left')} />}
                     <span className="g-bar-label">{w > 50 ? t.title : ''}</span>
