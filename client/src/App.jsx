@@ -3,6 +3,7 @@ import { api, setToken, hasToken, setUnauthHandler } from './api.js';
 import Auth from './components/Auth.jsx';
 import BoardList from './components/BoardList.jsx';
 import BoardView from './components/BoardView.jsx';
+import ThemeToggle from './components/ThemeToggle.jsx';
 
 const parseHash = () => {
   const m = /^#\/board\/(\d+)/.exec(location.hash);
@@ -25,13 +26,19 @@ export default function App() {
   }, [logout]);
 
   if (!ready) return <div className="center muted">Loading…</div>;
-  if (!user) return <Auth onAuth={(r) => { setToken(r.token); setUser(r.user); }} />;
+  if (!user) return (
+    <>
+      <ThemeToggle className="theme-corner" />
+      <Auth onAuth={(r) => { setToken(r.token); setUser(r.user); }} />
+    </>
+  );
 
   return (
     <div className="app">
       <header className="topbar">
         <a className="brand" href="#/">▤ Timeline</a>
         <div className="spacer" />
+        <ThemeToggle />
         <span className="muted">{user.name}</span>
         <button className="btn ghost" onClick={logout}>Sign out</button>
       </header>

@@ -29,7 +29,7 @@
 
 ## Changes since this report
 
-- 2026-12-28: removed the `?token=` URL fallback and added login rate limiting (`server/rateLimit.js`). Checked by hand against a temporary database; not yet committed.
+- 2026-12-28: removed the `?token=` URL fallback and added login rate limiting (`server/rateLimit.js`). Checked by hand against a temporary database.
 
 ## Checks
 

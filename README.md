@@ -13,4 +13,5 @@ Data lives in `server/data/` (override with `DATA_DIR`; set `JWT_SECRET` in prod
 - Drag task rows to reprioritise; Gantt rows follow immediately. Drag bars to move, drag edges to resize.
 - Day/Week/Month scales, zoom with −/+ or Ctrl+scroll. Category colours under **Categories**.
 - **Export HTML** downloads a standalone report (summary, SVG gantt, task table).
+- Light and dark themes: follows the system setting until you use the toggle. Exported reports are always light.
 - Boards auto-refresh every 5s so collaborators' changes appear.
