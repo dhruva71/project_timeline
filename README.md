@@ -1,4 +1,5 @@
 # Timeline — task boards with a Gantt chart
+(Built with Claude for experimentation; do not recommend using in production)
 
 React (Vite) + Node (Express) + SQLite (`node:sqlite`, needs Node 22.5+).
 
